@@ -54,12 +54,6 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
         <BarChart
           data={chartData}
           margin={{ top: 8, right: 8, left: 8, bottom: 8 }}
-          onClick={(data) => {
-            const payload = (data as { activePayload?: { payload?: { id?: string } }[] })?.activePayload
-            if (payload?.[0]?.payload?.id) {
-              onBarClick?.(payload[0].payload.id)
-            }
-          }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#E8E8ED" vertical={false} />
           <XAxis
@@ -88,7 +82,14 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
               return found?.fullTitle ?? String(label)
             }}
           />
-          <Bar dataKey="impressions" radius={[4, 4, 0, 0]} cursor="pointer">
+          <Bar
+            dataKey="impressions"
+            radius={[4, 4, 0, 0]}
+            cursor="pointer"
+            onClick={(entry: { payload?: { id?: string } }) => {
+              if (entry?.payload?.id) onBarClick?.(entry.payload.id)
+            }}
+          >
             {chartData.map(entry => (
               <Cell
                 key={entry.id}

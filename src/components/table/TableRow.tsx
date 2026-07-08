@@ -4,13 +4,14 @@ import { formatDate, formatNumber, formatPercent } from '../../utils/format'
 interface TableRowProps {
   note: Note
   columns: ColumnDef[]
+  columnWidths: Record<string, number>
   onClick: () => void
 }
 
 /**
  * 表格单行 — 薯条笔记特殊样式
  */
-export default function TableRow({ note, columns, onClick }: TableRowProps) {
+export default function TableRow({ note, columns, columnWidths, onClick }: TableRowProps) {
   return (
     <tr
       onClick={onClick}
@@ -22,26 +23,31 @@ export default function TableRow({ note, columns, onClick }: TableRowProps) {
         }
       `}
     >
+      {/* 全选角标占位 */}
+      <td className="w-8 border-r border-apple-divider-subtle" />
+
       {columns.map(col => {
-        const raw = note[col.key as keyof Note]
         const display = formatCell(col.key, note)
+        const width = columnWidths[col.key]
         return (
           <td
             key={col.key}
             className={`
-              px-4 py-3 text-sm text-apple-primary whitespace-nowrap
+              px-4 py-3 text-sm text-apple-primary
               ${col.align === 'right' ? 'text-right tabular-nums' : ''}
               ${col.align === 'center' ? 'text-center' : ''}
-              ${col.key === 'title' ? 'max-w-[200px] truncate' : ''}
             `}
-            title={col.key === 'title' || col.key === 'notes' ? String(raw) : undefined}
+            style={width ? { width, maxWidth: width } : undefined}
+            title={col.key === 'title' || col.key === 'notes' ? display : undefined}
           >
-            {col.key === 'title' && note.is_promoted && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-apple-warning/15 text-apple-warning mr-1.5 align-middle">
-                薯条
-              </span>
-            )}
-            {display}
+            <div className={col.key === 'title' || col.key === 'notes' ? 'truncate' : ''}>
+              {col.key === 'title' && note.is_promoted && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-apple-warning/15 text-apple-warning mr-1.5 align-middle">
+                  薯条
+                </span>
+              )}
+              {display}
+            </div>
           </td>
         )
       })}
