@@ -55,8 +55,9 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
           data={chartData}
           margin={{ top: 8, right: 8, left: 8, bottom: 8 }}
           onClick={(data) => {
-            if (data?.activePayload?.[0]?.payload?.id) {
-              onBarClick?.(data.activePayload[0].payload.id)
+            const payload = (data as { activePayload?: { payload?: { id?: string } }[] })?.activePayload
+            if (payload?.[0]?.payload?.id) {
+              onBarClick?.(payload[0].payload.id)
             }
           }}
         >
@@ -81,8 +82,11 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
               boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
               fontSize: '13px',
             }}
-            formatter={(value: number) => [formatNumber(value), '曝光']}
-            labelFormatter={(label: string) => chartData.find(d => d.date === label)?.fullTitle ?? label}
+            formatter={(value) => [formatNumber(Number(value)), '曝光']}
+            labelFormatter={(label) => {
+              const found = chartData.find(d => d.date === String(label))
+              return found?.fullTitle ?? String(label)
+            }}
           />
           <Bar dataKey="impressions" radius={[4, 4, 0, 0]} cursor="pointer">
             {chartData.map(entry => (
