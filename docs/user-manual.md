@@ -124,18 +124,20 @@ npm run dev
 
 ---
 
-## 部署到 Netlify
+## 线上地址
 
-### 首次部署
+**生产环境**: https://glistening-starburst-235f39.netlify.app
 
-1. 将项目文件夹推送到 GitHub 仓库
-2. 登录 [Netlify](https://app.netlify.com)，点击 "Add new site" → "Import an existing project"
-3. 选择 GitHub 仓库，Netlify 自动识别构建命令（已配置 `netlify.toml`）
-4. 点击 "Deploy"
+## 部署
 
-### 更新部署
+### 自动部署（推荐）
 
-每次 `git push` 后，Netlify 会自动重新构建和部署。也可以手动拖拽 `dist/` 文件夹到 Netlify Drop 区域。
+代码已关联 GitHub 仓库 [JimHuang423/xiaohongshu-dashboard](https://github.com/JimHuang423/xiaohongshu-dashboard)。每次 `git push` 到 master 分支，Netlify 会自动构建并部署。
+
+### 手动部署
+
+1. 运行 `npm run build`
+2. 将 `dist/` 文件夹拖拽到 [Netlify Drop](https://app.netlify.com/drop)
 
 ---
 

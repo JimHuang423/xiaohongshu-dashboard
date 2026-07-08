@@ -11,6 +11,8 @@
 | 图表库 | Recharts | 2.x |
 | CSV 解析 | papaparse | 5.x |
 | 脚本运行 | tsx | 4.x |
+| 部署 | Netlify | — |
+| 版本管理 | GitHub | — |
 
 ## 选型理由
 
@@ -146,3 +148,9 @@ interface Dataset {
 ```
 
 注意：`papaparse` 仅在 init 脚本中使用（Node.js），不会打包进浏览器 bundle。
+
+## 部署信息
+
+- **GitHub**: https://github.com/JimHuang423/xiaohongshu-dashboard
+- **Netlify**: https://glistening-starburst-235f39.netlify.app
+- **自动部署**: `git push master` → Netlify 自动构建，配置见 `netlify.toml`

@@ -16,11 +16,18 @@
 4. UI 实现参照 `docs/design-spec.md` 的规范
 5. 技术决策参考 `docs/tech-spec.md`
 
+## 项目链接
+
+- **GitHub**: https://github.com/JimHuang423/xiaohongshu-dashboard
+- **Netlify（生产环境）**: https://glistening-starburst-235f39.netlify.app
+- **Netlify 管理后台**: https://app.netlify.com/projects/glistening-starburst-235f39
+
 ## 常用命令
 
 ```bash
-npm run dev              # 启动开发服务器
-npm run build            # 构建生产版本
-npx vite preview         # 预览生产构建
-npx tsx scripts/init-data.ts  # 运行数据初始化脚本
+npm run dev                    # 启动开发服务器 (http://localhost:5173)
+npm run build                  # 构建生产版本
+npx vite preview               # 预览生产构建
+npx tsx scripts/init-data.ts   # 更新数据后重新导入
+git push                       # 推送代码 → Netlify 自动部署
 ```
