@@ -95,3 +95,16 @@
   - 底部留白从 `pb-8` 增至 `pb-10`（40px）
   - 新增 `break-words` 防止超长单词撑破面板宽度
 - **影响文件**：`src/components/detail/NoteDetail.tsx`
+
+---
+
+### 优化 #4：总览指标扩容 + 柱状图 Tooltip 增强
+
+- **背景**：总览看板最初只有 3 个指标（曝光/观看/互动率），柱状图 tooltip 也只显示曝光，无法满足全面的数据复盘需求
+- **实现**：
+  1. 总览看板新增 5 个汇总指标卡片 — 累计点赞、累计收藏、累计评论、累计转发、累计涨粉，排在原有 3 个下方，共 8 个指标分三行展示
+  2. 柱状图 tooltip 从仅显示「曝光」扩展为 7 项：曝光、观看、点赞、收藏、评论、转发、涨粉，使用自定义 Tooltip 组件以左标签右数值的表格形式展示
+  3. 纵轴仍仅展示曝光量，柱状图本身不变
+- **影响文件**：
+  - `src/components/overview/OverviewPanel.tsx` — 新增 5 个指标卡片
+  - `src/components/overview/ImpressionsChart.tsx` — 自定义 Tooltip + chartData 扩展
