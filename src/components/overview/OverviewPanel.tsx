@@ -15,7 +15,8 @@ interface OverviewPanelProps {
 }
 
 /**
- * 总览看板容器 — 8 指标卡片 + 柱状图 + 薯条过滤
+ * 总览看板容器 — 指标卡片 + 柱状图 + 薯条过滤
+ * 布局：核心指标大字突出 + 次要指标小字，确保一屏可见
  */
 export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: OverviewPanelProps) {
   const { notes } = useNotes()
@@ -26,7 +27,6 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
       return {
         totalImpressions: 0, totalViews: 0, avgEngagement: 0,
         totalLikes: 0, totalBookmarks: 0, totalComments: 0,
-        totalShares: 0, totalFollowers: 0,
       }
     }
     const sum = (key: keyof typeof filteredNotes[0]) =>
@@ -40,15 +40,13 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
       totalLikes: sum('likes'),
       totalBookmarks: sum('bookmarks'),
       totalComments: sum('comments'),
-      totalShares: sum('shares'),
-      totalFollowers: sum('followers_gained'),
     }
   }, [filteredNotes])
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4">
       {/* 过滤 + 指标卡片 */}
-      <div className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
+      <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-apple-primary">总览</h2>
           <FilterToggle
@@ -58,24 +56,18 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
           />
         </div>
 
-        {/* 第一行：核心指标 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* 核心指标：大字突出 */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <MetricCard label="累计曝光" value={formatNumber(metrics.totalImpressions)} />
           <MetricCard label="累计观看" value={formatNumber(metrics.totalViews)} />
           <MetricCard label="平均互动率" value={formatPercent(Math.round(metrics.avgEngagement * 10) / 10)} />
         </div>
 
-        {/* 第二行：互动指标 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <MetricCard label="累计点赞" value={formatNumber(metrics.totalLikes)} />
-          <MetricCard label="累计收藏" value={formatNumber(metrics.totalBookmarks)} />
-          <MetricCard label="累计评论" value={formatNumber(metrics.totalComments)} />
-        </div>
-
-        {/* 第三行：传播 + 转化 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <MetricCard label="累计转发" value={formatNumber(metrics.totalShares)} />
-          <MetricCard label="累计涨粉" value={formatNumber(metrics.totalFollowers)} />
+        {/* 次要指标：小字 */}
+        <div className="grid grid-cols-3 gap-3">
+          <MetricCard label="累计点赞" value={formatNumber(metrics.totalLikes)} small />
+          <MetricCard label="累计收藏" value={formatNumber(metrics.totalBookmarks)} small />
+          <MetricCard label="累计评论" value={formatNumber(metrics.totalComments)} small />
         </div>
       </div>
 

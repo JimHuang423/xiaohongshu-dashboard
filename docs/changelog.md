@@ -108,3 +108,22 @@
 - **影响文件**：
   - `src/components/overview/OverviewPanel.tsx` — 新增 5 个指标卡片
   - `src/components/overview/ImpressionsChart.tsx` — 自定义 Tooltip + chartData 扩展
+
+---
+
+### 优化 #5：总览布局精简 + 表格导出 Excel/CSV
+
+- **背景**：
+  1. 总览占屏幕 80%，需要滚动才能看到柱状图；新增的"转发/涨粉"指标价值有限
+  2. 笔记明细表缺少导出功能，无法在 Excel 中进一步分析
+- **实现**：
+  1. 删除「累计转发」「累计涨粉」指标卡片（柱状图 tooltip 不变）
+  2. 「累计点赞/收藏/评论」改为小字模式（`text-2xl`、`p-3.5`），与核心指标形成视觉层级，节省纵向空间 → 总览 + 柱状图可在一屏内显示
+  3. 笔记明细表工具栏新增「导出」下拉按钮，支持 **Excel (.xlsx)** 和 **CSV (.csv)** 两种格式
+  4. 导出内容为当前过滤 + 排序后的表格数据，列头与表格一致
+- **影响文件**：
+  - `src/components/overview/OverviewPanel.tsx` — 精简指标 + 小字模式 + 间距压缩
+  - `src/components/overview/MetricCard.tsx` — 新增 `small` prop
+  - `src/components/table/NotesTable.tsx` — 导出下拉按钮
+  - `src/utils/exportData.ts` — Excel/CSV 导出逻辑（新增）
+  - `src/utils/formatValue.ts` — 单元格纯文本转换（新增）
