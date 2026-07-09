@@ -44,11 +44,11 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
   }, [filteredNotes])
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       {/* 过滤 + 指标卡片 */}
-      <div className="bg-white rounded-2xl shadow-sm p-5 space-y-4">
+      <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-apple-primary">总览</h2>
+          <h2 className="text-base font-semibold text-apple-primary">总览</h2>
           <FilterToggle
             options={PROMOTED_FILTER_OPTIONS}
             value={filter}

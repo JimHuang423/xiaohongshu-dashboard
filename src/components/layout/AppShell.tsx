@@ -17,7 +17,7 @@ export default function AppShell({ activeTab, onTabChange, children }: AppShellP
     <div className="min-h-screen bg-apple-bg">
       <Header />
       <TabBar activeTab={activeTab} onTabChange={onTabChange} />
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto px-6 py-4">
         {children}
       </main>
     </div>

@@ -114,11 +114,11 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6">
-      <h3 className="text-sm font-semibold text-apple-primary mb-4">
+    <div className="bg-white rounded-xl shadow-sm p-4">
+      <h3 className="text-sm font-semibold text-apple-primary mb-2">
         笔记曝光量对比
       </h3>
-      <ResponsiveContainer width="100%" height={320}>
+      <ResponsiveContainer width="100%" height={260}>
         <BarChart
           data={chartData}
           margin={{ top: 8, right: 8, left: 8, bottom: 8 }}
