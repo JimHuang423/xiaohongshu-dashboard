@@ -25,7 +25,7 @@
 ## 常用命令
 
 ```bash
-npm run dev                    # 启动开发服务器 (http://localhost:5173)
+npm run dev                    # 启动开发服务器（终端会显示访问地址）
 npm run build                  # 构建生产版本
 npx vite preview               # 预览生产构建
 npx tsx scripts/init-data.ts   # 更新数据后重新导入
