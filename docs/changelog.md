@@ -1,0 +1,81 @@
+# 变更日志
+
+## 2026-07-08 — Bug 修复 + 优化
+
+### Bug #1：柱状图点击柱子无法打开笔记详情
+
+- **现象**：在总览看板的柱状图中，点击任意一根柱子（笔记），没有反应，无法查看该笔记的完整文案内容
+- **原因**：Recharts v3 中 `Bar` 组件的 `onClick` 回调收到的是 `BarRectangleItem` 类型，原始数据存放在 `payload` 属性中（`data.payload.id`），而不是直接在顶层（`data.id`）。之前的代码错误地从顶层读取 id，导致获取不到笔记编号
+- **修复**：[ImpressionsChart.tsx](src/components/overview/ImpressionsChart.tsx) — `onClick` 从 `BarChart` 移至 `Bar` 组件，改为 `data.payload.id` 路径读取
+- **影响文件**：`src/components/overview/ImpressionsChart.tsx`
+
+---
+
+### Bug #2：双击调整列宽时误触发列排序
+
+- **现象**：在笔记明细表中，双击列头右侧的拖拽手柄来自动适配列宽时，列排序也被同时触发了
+- **原因**：双击事件包含两次单击。第一次单击事件冒泡到了父级 `<th>` 元素的 `onClick` 排序处理器。虽然 `onDoubleClick` 中调用了 `e.stopPropagation()`，但第一次单击的 `click` 事件没有被阻止
+- **修复**：[TableHeader.tsx](src/components/table/TableHeader.tsx) — 拖拽手柄 `div` 上增加 `onClick={(e) => e.stopPropagation()}`，阻止单击事件冒泡到列头
+- **影响文件**：`src/components/table/TableHeader.tsx`
+
+---
+
+### Bug #3：全选列时高亮颜色不明显
+
+- **现象**：点击左上角 ⊞ 按钮进入全选状态后，列标题和角标的背景色几乎看不见（显示为白色），用户无法判断是否处于全选模式
+- **原因**：Tailwind 透明度等级过低 — 角标 `bg-apple-accent/10`（10% 不透明度）、列标题 `bg-apple-accent/8`（8% 不透明度），在白色背景上几乎不可见
+- **修复**：[TableHeader.tsx](src/components/table/TableHeader.tsx)
+  - 角标按钮：`/10` → `/20` 不透明度 + 蓝色光环边框 (`ring-1 ring-inset ring-apple-accent/30`)
+  - 列标题：`/8` → `/15` 不透明度 + 蓝色底边线 (`border-b-2 border-b-apple-accent/40`)
+- **影响文件**：`src/components/table/TableHeader.tsx`
+
+---
+
+### 优化 #1：Excel 风格全选 + 一键适配所有列宽
+
+- **背景**：之前的"一键适配列宽"是一个独立按钮，放在表格工具栏中。用户反馈这不应该是独立的功能按钮，而应该像 Excel 一样，通过交互手势完成
+- **实现**：
+  1. 表头左上角增加 ⊞ 全选角标按钮，点击切换全选模式
+  2. 全选模式下，列标题显示蓝色高亮底色 + 底边线
+  3. 全选模式下双击**任意**列的拖拽手柄 → 一次性适配**所有**列的宽度
+  4. 非全选模式下双击 → 仅适配当前列（单列行为不变）
+  5. 适配完成后自动退出全选模式
+  6. 移除了独立的"一键适配列宽"按钮
+- **影响文件**：
+  - `src/hooks/useColumnResize.ts` — 新增 `selectAll` 状态 + `toggleSelectAll` + 修改双击逻辑
+  - `src/components/table/TableHeader.tsx` — 新增 ⊞ 角标 + 全选高亮
+  - `src/components/table/NotesTable.tsx` — 传递全选状态、移除按钮
+  - `src/components/table/TableRow.tsx` — 新增角标占位单元格（保持表头/表身对齐）
+
+---
+
+### 优化 #2：列宽自适配纳入列标题宽度
+
+- **背景**：双击拖拽手柄自动适配列宽时，只测量了该列数据内容的宽度，忽略了列标题文字本身的宽度。当列标题比数据内容长时，标题会被截断
+- **修复**：[useColumnResize.ts](src/hooks/useColumnResize.ts) — `getAutoFitWidth()` 函数增加列标签文字的测量（12px 字重），取 max(标题宽度, 所有内容宽度中的最大值)
+- **影响文件**：`src/hooks/useColumnResize.ts`
+
+---
+
+### 优化 #3：搭建自动化测试框架
+
+- **背景**：此前缺少自动化测试，每次修改后需要人工逐项验证功能是否正常
+- **实现**：
+  - 搭建 Vitest + React Testing Library + jsdom 测试环境
+  - 编写 6 个测试文件、23 个测试用例
+  - 测试覆盖：格式化函数、数据过滤 Hook、排序 Hook、列宽适配 Hook、UI 组件
+  - 新增命令：`npm test`（运行全部）、`npm test:watch`（监听模式）
+- **测试清单**：
+  | 文件 | 用例 | 覆盖内容 |
+  |---|---|---|
+  | `src/utils/format.test.ts` | 6 | 数字千分位、百分号、中文日期、时长格式化 |
+  | `src/hooks/useFilteredNotes.test.ts` | 4 | 全部笔记 / 自然流量 / 仅薯条 / 空数组 |
+  | `src/hooks/useSortable.test.ts` | 5 | 升序 / 降序 / 取消排序 / 日期排序 |
+  | `src/hooks/useColumnResize.test.ts` | 4 | 全选切换 / 全选双击适配全部 / 非全选单列适配 |
+  | `src/components/shared/FilterToggle.test.tsx` | 3 | 渲染 / 选中态 / 点击回调 |
+  | `src/components/detail/TagBadge.test.tsx` | 1 | 标签名渲染 |
+- **影响文件**：
+  - `vitest.config.ts` — 测试配置
+  - `src/test/setup.ts` — 测试环境初始化
+  - `package.json` — 新增 `test` 和 `test:watch` 脚本
+  - 6 个测试文件（见上表）
