@@ -79,3 +79,19 @@
   - `src/test/setup.ts` — 测试环境初始化
   - `package.json` — 新增 `test` 和 `test:watch` 脚本
   - 6 个测试文件（见上表）
+
+---
+
+## 2026-07-09 — Bug 修复
+
+### Bug #4：详情面板长文案无法滚动查看完整内容
+
+- **现象**：在 Netlify 上点击柱状图打开笔记详情面板后，长笔记的文案正文被截断，无法滚动查看剩余内容
+- **原因**：关闭按钮使用 `sticky top-0` 定位在 `fixed + overflow-y-auto` 容器内，部分浏览器（尤其是移动端 WebKit）对 `position: sticky` 在 `overflow: auto` 父容器中的支持存在兼容性问题，导致 `overflow-y-auto` 失效，内容无法正常滚动
+- **修复**：[NoteDetail.tsx](src/components/detail/NoteDetail.tsx)
+  - 关闭按钮改为 `absolute top-0 right-0` 定位（不参与滚动流）
+  - 内容区独立包裹在 `h-full overflow-y-auto overscroll-contain` 容器中
+  - 增加 `pt-14`（56px）顶部留白避让关闭按钮
+  - 底部留白从 `pb-8` 增至 `pb-10`（40px）
+  - 新增 `break-words` 防止超长单词撑破面板宽度
+- **影响文件**：`src/components/detail/NoteDetail.tsx`
