@@ -4,13 +4,15 @@
 
 | 层面 | 选择 | 版本 |
 |---|---|---|
-| 框架 | React | 18.x |
+| 框架 | React | 19.x |
 | 语言 | TypeScript | 5.x |
-| 构建工具 | Vite | 5.x |
+| 构建工具 | Vite | 8.x |
 | 样式方案 | Tailwind CSS | 3.x |
-| 图表库 | Recharts | 2.x |
+| 图表库 | Recharts | 3.x |
 | CSV 解析 | papaparse | 5.x |
+| Excel 导出 | xlsx | 0.18 |
 | 脚本运行 | tsx | 4.x |
+| 测试框架 | Vitest + Testing Library | 4.x |
 | 部署 | Netlify | — |
 | 版本管理 | GitHub | — |
 
@@ -22,7 +24,7 @@
 - **Recharts**：React 原生图表库，声明式 API，柱状图支持好
 - **papaparse**：成熟稳定的 CSV 解析库，TypeScript 类型支持好
 - **tsx**：直接运行 TypeScript 脚本，无需额外编译步骤
-- **静态 JSON**：数据通过 `import` 内嵌到 JS bundle，无需运行时 fetch，支持 `file://` 协议直接打开
+- **静态 JSON**：数据通过 `import` 内嵌到 JS bundle，无需运行时 fetch
 
 ## 项目结构
 
@@ -63,12 +65,17 @@
 ### 数据流
 
 ```
-CSV → init-data.ts → db.json → import → React → 组件
+notes_metrics.csv + notes_content.csv + 数据字典.csv + 笔记分类映射.csv
+                    ↓ init-data.ts
+                db.json (4表合一)
+                    ↓ import
+              React → 组件渲染
 ```
 
 - JSON 文件通过 `import` 直接打包进 JS bundle
 - 所有数据操作（排序、过滤、聚合）在客户端内存完成
 - 无需后端 API，无需数据库服务器
+- 分类字典通过 CSV 维护（编辑 CSV → 运行 init 脚本 → 重建 JSON），支持软删除
 
 ### 核心类型
 
@@ -90,27 +97,53 @@ interface Note {
   notes: string;
   is_promoted: boolean;
   full_text: string;
-  cover_image_path: string | null;  // 预留
+  cover_image_path: string | null;
+  content_structure_code: string;   // FK → category_dictionary.code
+  content_theme_code: string;       // FK → category_dictionary.code
+  theme_note: string;               // 混合分类备注
 }
 
 interface Tag { id: string; name: string; }
 interface NoteTag { note_id: string; tag_id: string; }
 interface NoteSnapshot { /* 预留 */ }
 
+interface CategoryDictionary {
+  dimension: '内容结构' | '内容主题';
+  code: string;          // PK
+  name: string;          // 中文名
+  description: string;
+  effective_date: string;
+  expiry_date: string | null;  // null=生效中
+}
+
 interface Dataset {
   notes: Note[];
   tags: Tag[];
   note_tags: NoteTag[];
   note_snapshots: NoteSnapshot[];
+  category_dictionary: CategoryDictionary[];
+}
+
+// UI 筛选状态
+interface FilterState {
+  promoted: 'all' | 'natural' | 'promoted';
+  structure: string;    // '' = 全部
+  theme: string;        // '' = 全部
 }
 ```
 
 ## CSV 数据格式
 
-列：`title, publish_date, impressions, views, click_rate, engagement_rate, likes, comments, bookmarks, shares, avg_watch_duration, followers_gained, notes, is_promoted, full_text, tags`
+项目使用 4 个 CSV 文件，通过 `note_id` 关联：
 
-- `is_promoted`: `true` / `false`
-- `tags`: 逗号分隔，如 `"穿搭,美妆,OOTD"`
+| 文件 | 内容 |
+|---|---|
+| `notes_metrics.csv` | 指标数据（标题/日期/曝光/观看/互动/点赞/评论/收藏/分享/时长/涨粉/备注/薯条） |
+| `notes_content.csv` | 文案正文 + 标签（`|` 分隔） |
+| `数据字典.csv` | 分类字典（dimension/code/name/description/effective_date/expiry_date） |
+| `笔记分类映射.csv` | 每篇笔记的内容结构/内容主题/混合备注 |
+
+- `is_promoted`: `True` / `False`
 - `click_rate` / `engagement_rate`: 百分比数值，如 `8.5` 表示 8.5%
 - 日期格式：`YYYY-MM-DD`
 - 包含逗号的字段需用双引号包裹
