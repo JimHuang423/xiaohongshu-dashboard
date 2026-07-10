@@ -2,23 +2,27 @@
 
 /** 笔记主表 */
 export interface Note {
-  id: string                      // UUID
+  id: string
   title: string
-  publish_date: string            // "YYYY-MM-DD"
-  impressions: number             // 曝光
-  views: number                   // 观看
-  click_rate: number              // 点击率（百分比数值，如 5.2）
-  engagement_rate: number         // 互动率（百分比数值）
+  publish_date: string
+  impressions: number
+  views: number
+  click_rate: number
+  engagement_rate: number
   likes: number
   comments: number
-  bookmarks: number               // 收藏
-  shares: number                  // 分享
-  avg_watch_duration: number      // 平均观看时长（秒）
-  followers_gained: number        // 涨粉
-  notes: string                   // 备注
-  is_promoted: boolean            // 是否投放薯条
-  full_text: string               // 完整正文文案
-  cover_image_path: string | null // 预留：封面图片路径
+  bookmarks: number
+  shares: number
+  avg_watch_duration: number
+  followers_gained: number
+  notes: string
+  is_promoted: boolean
+  full_text: string
+  cover_image_path: string | null
+  // v2 新增：双维度分类
+  content_structure_code: string   // '' 表示未分类
+  content_theme_code: string       // '' 表示未分类
+  theme_note: string               // 混合分类备注
 }
 
 /** 标签表 */
@@ -33,11 +37,11 @@ export interface NoteTag {
   tag_id: string
 }
 
-/** 笔记快照表（预留，v1 仅建表结构） */
+/** 笔记快照表（预留） */
 export interface NoteSnapshot {
   id: string
   note_id: string
-  snapshot_date: string           // "YYYY-MM-DD"
+  snapshot_date: string
   impressions: number
   views: number
   likes: number
@@ -47,19 +51,35 @@ export interface NoteSnapshot {
   followers_gained: number
 }
 
+/** 分类字典表 */
+export interface CategoryDictionary {
+  dimension: '内容结构' | '内容主题'
+  code: string          // PK
+  name: string          // 中文名
+  description: string
+  effective_date: string
+  expiry_date: string | null
+}
+
 /** 数据集顶层结构 */
 export interface Dataset {
   notes: Note[]
   tags: Tag[]
   note_tags: NoteTag[]
   note_snapshots: NoteSnapshot[]
+  category_dictionary: CategoryDictionary[]
 }
 
 // ============ UI 状态类型 ============
 
 export type ActiveTab = 'overview' | 'table'
 
-export type PromotedFilter = 'all' | 'natural' | 'promoted'
+/** 三层筛选状态 */
+export interface FilterState {
+  promoted: 'all' | 'natural' | 'promoted'
+  structure: string    // '' = 全部
+  theme: string        // '' = 全部
+}
 
 export type SortDirection = 'asc' | 'desc'
 

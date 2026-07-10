@@ -4,6 +4,8 @@ import type { ColumnDef } from '../types'
 export const COLUMN_DEFS: ColumnDef[] = [
   { key: 'title', label: '标题', sortable: true, align: 'left' },
   { key: 'publish_date', label: '发布日期', sortable: true, align: 'left' },
+  { key: 'content_structure_code', label: '内容结构', sortable: true, align: 'left' },
+  { key: 'content_theme_code', label: '内容主题', sortable: true, align: 'left' },
   { key: 'impressions', label: '曝光', sortable: true, align: 'right' },
   { key: 'views', label: '观看', sortable: true, align: 'right' },
   { key: 'click_rate', label: '点击率', sortable: true, align: 'right' },
@@ -20,13 +22,13 @@ export const COLUMN_DEFS: ColumnDef[] = [
 
 /** 图表颜色 */
 export const CHART_COLORS = {
-  natural: '#0071E3',   // 自然流量：Apple Blue
-  promoted: '#FF9F0A',   // 薯条笔记：Apple Orange
+  natural: '#0071E3',
+  promoted: '#FF9F0A',
 }
 
-/** 薯条过滤选项 */
+/** 流量类型筛选选项 */
 export const PROMOTED_FILTER_OPTIONS = [
-  { value: 'all', label: '全部笔记' },
+  { value: 'all', label: '全部' },
   { value: 'natural', label: '自然流量' },
   { value: 'promoted', label: '仅薯条' },
 ] as const

@@ -4,13 +4,13 @@ import OverviewPanel from './components/overview/OverviewPanel'
 import NotesTable from './components/table/NotesTable'
 import NoteDetail from './components/detail/NoteDetail'
 import { useNotes } from './hooks/useNotes'
-import type { ActiveTab, PromotedFilter } from './types'
+import type { ActiveTab, FilterState } from './types'
 
 function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview')
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
-  const [overviewFilter, setOverviewFilter] = useState<PromotedFilter>('all')
-  const [tableFilter, setTableFilter] = useState<PromotedFilter>('all')
+  const [overviewFilter, setOverviewFilter] = useState<FilterState>({ promoted: 'all', structure: '', theme: '' })
+  const [tableFilter, setTableFilter] = useState<FilterState>({ promoted: 'all', structure: '', theme: '' })
 
   const { getNoteById, getTagsForNote } = useNotes()
 
@@ -35,19 +35,18 @@ function App() {
       {activeTab === 'overview' && (
         <OverviewPanel
           filter={overviewFilter}
-          onFilterChange={(v) => setOverviewFilter(v as PromotedFilter)}
+          onFilterChange={setOverviewFilter}
           onNoteClick={handleNoteClick}
         />
       )}
       {activeTab === 'table' && (
         <NotesTable
           filter={tableFilter}
-          onFilterChange={(v) => setTableFilter(v as PromotedFilter)}
+          onFilterChange={setTableFilter}
           onNoteClick={handleNoteClick}
         />
       )}
 
-      {/* 笔记详情面板 */}
       {selectedNote && (
         <NoteDetail
           note={selectedNote}

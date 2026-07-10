@@ -127,3 +127,38 @@
   - `src/components/table/NotesTable.tsx` — 导出下拉按钮
   - `src/utils/exportData.ts` — Excel/CSV 导出逻辑（新增）
   - `src/utils/formatValue.ts` — 单元格纯文本转换（新增）
+
+---
+
+## 2026-07-10 — 新功能：内容结构 × 内容主题 双维度分类
+
+### 功能概述
+
+新增「内容结构」（笔记的呈现形式）和「内容主题」（笔记的创作方向）两个独立分类维度。数据通过后台 CSV 维护，前端通过三层下拉框叠加筛选，笔记明细表新增两列展示分类。
+
+### 数据层
+
+- **分类字典表** `category_dictionary`：10 条初始数据（5 结构 + 5 主题），通过 `数据字典.csv` 维护，支持软删除（`expiry_date`）
+- **笔记新字段**：`content_structure_code`、`content_theme_code`、`theme_note`（混合分类备注）
+- 22 篇笔记通过 `笔记分类映射.csv` 完成分类更新
+- Init 脚本支持 4 个 CSV 文件联合解析
+
+### UI 改造
+
+- **总览看板**：原三按钮 FilterToggle → 三个 FilterDropdown（流量类型 / 内容结构 / 内容主题），三层 AND 叠加筛选
+- **笔记明细表**：新增「内容结构」「内容主题」两列（显示字典中文名，可排序），工具栏同样三层下拉框
+- 混合体/混合主题笔记的备注列追加 `theme_note` 说明
+- 每个下拉选项标注全量篇数（如「清单体(16)」）
+
+### 影响文件
+
+- `src/types/index.ts` — 新增 CategoryDictionary、FilterState；Note/Dataset 扩展
+- `scripts/init-data.ts` — 解析 4 个 CSV 文件
+- `src/hooks/useNotes.ts` — 新增字典查找函数
+- `src/hooks/useFilteredNotes.ts` — 重写为三层 AND 过滤
+- `src/utils/constants.ts` — COLUMN_DEFS 新增两列
+- `src/components/shared/FilterDropdown.tsx` — 新建
+- `src/components/overview/OverviewPanel.tsx` — FilterToggle → 3 个 FilterDropdown
+- `src/components/table/NotesTable.tsx` — 同上 + 新列
+- `src/components/table/TableRow.tsx` — 新列 + 混合备注支持
+- `src/App.tsx` — PromotedFilter → FilterState

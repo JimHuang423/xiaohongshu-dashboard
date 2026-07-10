@@ -2,11 +2,13 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import Papa from 'papaparse'
 const { parse } = Papa
-import type { Dataset, Note, Tag, NoteTag } from '../src/types/index.js'
+import type { Dataset, Note, Tag, NoteTag, CategoryDictionary } from '../src/types/index.js'
 
 const DATA_DIR = resolve(import.meta.dirname, '../data')
 const METRICS_PATH = resolve(DATA_DIR, 'notes_metrics.csv')
 const CONTENT_PATH = resolve(DATA_DIR, 'notes_content.csv')
+const DICT_PATH = resolve(DATA_DIR, '数据字典.csv')
+const CLASSIFY_PATH = resolve(DATA_DIR, '笔记分类映射.csv')
 const OUTPUT_PATH = resolve(import.meta.dirname, '../src/data/db.json')
 
 // ─── 读取 CSV ───
@@ -28,7 +30,31 @@ function readCSV(path: string): Record<string, string>[] {
 
 const metricsRows = readCSV(METRICS_PATH)
 const contentRows = readCSV(CONTENT_PATH)
-console.log(`指标表: ${metricsRows.length} 行, 内容表: ${contentRows.length} 行`)
+const dictRows = readCSV(DICT_PATH)
+const classifyRows = readCSV(CLASSIFY_PATH)
+console.log(`指标表: ${metricsRows.length}, 内容表: ${contentRows.length}, 字典: ${dictRows.length}, 分类映射: ${classifyRows.length}`)
+
+// ─── 解析分类字典 ───
+const categoryDictionary: CategoryDictionary[] = dictRows.map(row => ({
+  dimension: row.dimension?.trim() as '内容结构' | '内容主题',
+  code: row.code?.trim(),
+  name: row.name?.trim(),
+  description: row.description?.trim(),
+  effective_date: row.effective_date?.trim() || new Date().toISOString().slice(0, 10),
+  expiry_date: row.expiry_date?.trim() || null,
+}))
+
+// ─── 构建分类映射 (note_id → classification) ───
+const classifyMap = new Map<string, { structure: string; theme: string; themeNote: string }>()
+for (const row of classifyRows) {
+  const nid = row.note_id?.trim()
+  if (!nid) continue
+  classifyMap.set(nid, {
+    structure: row.content_structure_code?.trim() ?? '',
+    theme: row.content_theme_code?.trim() ?? '',
+    themeNote: row.theme_note?.trim() ?? '',
+  })
+}
 
 // ─── 构建内容查找 Map (note_id → content row) ───
 const contentMap = new Map<string, Record<string, string>>()
@@ -41,12 +67,10 @@ const notes: Note[] = []
 const tagNameToId = new Map<string, string>()
 const noteTags: NoteTag[] = []
 
-// 生成简单 ID（使用 note_id 数字部分）
 function noteUid(noteId: string): string {
   return `note_${noteId.padStart(3, '0')}`
 }
 function tagUid(tagName: string): string {
-  // 用标签名生成稳定 ID
   let hash = 0
   for (let i = 0; i < tagName.length; i++) {
     hash = ((hash << 5) - hash) + tagName.charCodeAt(i)
@@ -54,15 +78,11 @@ function tagUid(tagName: string): string {
   }
   return `tag_${Math.abs(hash).toString(16)}`
 }
-
-// 解析百分比字符串 "17.7%" → 17.7
 function parsePercent(raw: string | undefined): number {
   if (!raw) return 0
   const val = Number(raw.replace('%', '').trim())
   return Number.isFinite(val) ? val : 0
 }
-
-// 解析布尔 "True"/"False"
 function parseBool(raw: string | undefined): boolean {
   return raw?.trim().toLowerCase() === 'true'
 }
@@ -72,6 +92,7 @@ for (const m of metricsRows) {
   if (!noteId) continue
 
   const content = contentMap.get(noteId)
+  const classify = classifyMap.get(noteId)
 
   const uid = noteUid(noteId)
   const isPromoted = parseBool(m.is_stove)
@@ -94,10 +115,12 @@ for (const m of metricsRows) {
     is_promoted: isPromoted,
     full_text: content?.full_text?.trim() ?? '',
     cover_image_path: null,
+    content_structure_code: classify?.structure ?? '',
+    content_theme_code: classify?.theme ?? '',
+    theme_note: classify?.themeNote ?? '',
   }
   notes.push(note)
 
-  // 处理标签（用 | 分隔，仅来自内容表）
   const tagsStr = content?.tags?.trim()
   if (tagsStr) {
     const tagNames = tagsStr.split('|').map(t => t.trim()).filter(Boolean)
@@ -105,19 +128,12 @@ for (const m of metricsRows) {
       if (!tagNameToId.has(name)) {
         tagNameToId.set(name, tagUid(name))
       }
-      noteTags.push({
-        note_id: uid,
-        tag_id: tagNameToId.get(name)!,
-      })
+      noteTags.push({ note_id: uid, tag_id: tagNameToId.get(name)! })
     }
   }
 }
 
-// 生成标签表
-const tags: Tag[] = Array.from(tagNameToId.entries()).map(([name, id]) => ({
-  id,
-  name,
-}))
+const tags: Tag[] = Array.from(tagNameToId.entries()).map(([name, id]) => ({ id, name }))
 
 // 构建 Dataset
 const dataset: Dataset = {
@@ -125,16 +141,17 @@ const dataset: Dataset = {
   tags,
   note_tags: noteTags,
   note_snapshots: [],
+  category_dictionary: categoryDictionary,
 }
 
-// 写入 JSON
 writeFileSync(OUTPUT_PATH, JSON.stringify(dataset, null, 2), 'utf-8')
 
 // ─── 统计 ───
+const activeDict = categoryDictionary.filter(d => !d.expiry_date)
 console.log('\n✅ 数据导入完成！')
-console.log(`   笔记数量: ${notes.length}`)
-console.log(`   标签数量: ${tags.length}`)
-console.log(`   关联记录: ${noteTags.length}`)
-console.log(`   薯条笔记: ${notes.filter(n => n.is_promoted).length} 篇`)
-console.log(`   自然流量: ${notes.filter(n => !n.is_promoted).length} 篇`)
-console.log(`   输出文件: ${OUTPUT_PATH}`)
+console.log(`   笔记: ${notes.length}  标签: ${tags.length}  关联: ${noteTags.length}`)
+console.log(`   薯条: ${notes.filter(n => n.is_promoted).length}  自然: ${notes.filter(n => !n.is_promoted).length}`)
+console.log(`   字典条目: ${categoryDictionary.length} (生效中: ${activeDict.length})`)
+console.log(`   内容结构: ${activeDict.filter(d => d.dimension === '内容结构').map(d => `${d.name}(${notes.filter(n => n.content_structure_code === d.code).length})`).join(', ')}`)
+console.log(`   内容主题: ${activeDict.filter(d => d.dimension === '内容主题').map(d => `${d.name}(${notes.filter(n => n.content_theme_code === d.code).length})`).join(', ')}`)
+console.log(`   输出: ${OUTPUT_PATH}`)

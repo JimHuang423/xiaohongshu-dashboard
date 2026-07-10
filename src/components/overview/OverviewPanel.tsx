@@ -1,27 +1,64 @@
 import { useMemo } from 'react'
 import { useNotes } from '../../hooks/useNotes'
 import { useFilteredNotes } from '../../hooks/useFilteredNotes'
-import FilterToggle from '../shared/FilterToggle'
+import FilterDropdown from '../shared/FilterDropdown'
 import MetricCard from './MetricCard'
 import ImpressionsChart from './ImpressionsChart'
 import { PROMOTED_FILTER_OPTIONS } from '../../utils/constants'
 import { formatNumber, formatPercent } from '../../utils/format'
-import type { PromotedFilter } from '../../types'
+import type { FilterState } from '../../types'
 
 interface OverviewPanelProps {
-  filter: PromotedFilter
-  onFilterChange: (filter: string) => void
+  filter: FilterState
+  onFilterChange: (f: FilterState) => void
   onNoteClick: (noteId: string) => void
 }
 
 /**
- * 总览看板容器 — 指标卡片 + 柱状图 + 薯条过滤
- * 布局：核心指标大字突出 + 次要指标小字，确保一屏可见
+ * 总览看板 — 三层下拉框 + 指标卡片 + 柱状图
  */
 export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: OverviewPanelProps) {
-  const { notes } = useNotes()
+  const { notes, getActiveOptions } = useNotes()
   const filteredNotes = useFilteredNotes(notes, filter)
 
+  // ─── 下拉选项计算（全量统计，不受其他下拉影响）───
+  const countBy = (key: 'is_promoted' | 'content_structure_code' | 'content_theme_code', val: string | boolean) =>
+    notes.filter(n => {
+      if (key === 'is_promoted') {
+        if (val === true) return n.is_promoted
+        if (val === false) return !n.is_promoted
+        return true
+      }
+      return n[key] === val
+    }).length
+
+  const promotedOptions = PROMOTED_FILTER_OPTIONS.map(o => ({
+    ...o,
+    count: o.value === 'all' ? notes.length : o.value === 'natural' ? countBy('is_promoted', false) : countBy('is_promoted', true),
+  }))
+
+  const structureOptions = [
+    { value: '', label: '全部', count: notes.length },
+    ...getActiveOptions('内容结构').map(d => ({
+      value: d.code,
+      label: d.name,
+      count: countBy('content_structure_code', d.code),
+    })),
+  ]
+
+  const themeOptions = [
+    { value: '', label: '全部', count: notes.length },
+    ...getActiveOptions('内容主题').map(d => ({
+      value: d.code,
+      label: d.name,
+      count: countBy('content_theme_code', d.code),
+    })),
+  ]
+
+  const set = (k: keyof FilterState, v: string) =>
+    onFilterChange({ ...filter, [k]: v })
+
+  // ─── 聚合指标 ───
   const metrics = useMemo(() => {
     if (filteredNotes.length === 0) {
       return {
@@ -31,7 +68,7 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
     }
     const sum = (key: keyof typeof filteredNotes[0]) =>
       filteredNotes.reduce((s, n) => s + (n[key] as number), 0)
-    const avgEngagement = filteredNotes.reduce((s, n) => s + n.engagement_rate, 0) / filteredNotes.length
+    const avgEngagement = sum('engagement_rate') / filteredNotes.length
 
     return {
       totalImpressions: sum('impressions'),
@@ -45,15 +82,16 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
 
   return (
     <section className="space-y-3">
-      {/* 过滤 + 指标卡片 */}
       <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-apple-primary">总览</h2>
-          <FilterToggle
-            options={PROMOTED_FILTER_OPTIONS}
-            value={filter}
-            onChange={onFilterChange}
-          />
+        </div>
+
+        {/* 三层下拉筛选 */}
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterDropdown label="流量类型" options={promotedOptions} value={filter.promoted} onChange={v => set('promoted', v)} />
+          <FilterDropdown label="内容结构" options={structureOptions} value={filter.structure} onChange={v => set('structure', v)} />
+          <FilterDropdown label="内容主题" options={themeOptions} value={filter.theme} onChange={v => set('theme', v)} />
         </div>
 
         {/* 核心指标：大字突出 */}
@@ -71,7 +109,6 @@ export default function OverviewPanel({ filter, onFilterChange, onNoteClick }: O
         </div>
       </div>
 
-      {/* 柱状图 */}
       <ImpressionsChart notes={filteredNotes} onBarClick={onNoteClick} />
     </section>
   )
