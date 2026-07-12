@@ -162,3 +162,15 @@
 - `src/components/table/NotesTable.tsx` — 同上 + 新列
 - `src/components/table/TableRow.tsx` — 新列 + 混合备注支持
 - `src/App.tsx` — PromotedFilter → FilterState
+
+---
+
+### 优化 #6：柱状图纵轴指标切换
+
+- **背景**：柱状图纵轴固定展示曝光量，用户希望按不同指标维度对比各篇笔记
+- **实现**：
+  - 图表右上角新增 6 选项切换器：曝光量 / 阅读量 / 点赞数 / 收藏数 / 评论量 / 互动率
+  - 切换后纵轴、标题、Y 轴格式化（千分位 vs 百分比）联动更新
+  - 互动率使用 `%`，其余使用千分位数字
+  - Tooltip 保持全部 7 项指标不变
+- **影响文件**：`src/components/overview/ImpressionsChart.tsx`

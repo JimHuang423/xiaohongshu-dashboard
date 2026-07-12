@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   BarChart,
   Bar,
@@ -10,7 +11,7 @@ import {
 } from 'recharts'
 import type { Note } from '../../types'
 import { CHART_COLORS } from '../../utils/constants'
-import { formatNumber } from '../../utils/format'
+import { formatNumber, formatPercent } from '../../utils/format'
 
 interface ImpressionsChartProps {
   notes: Note[]
@@ -27,12 +28,22 @@ interface ChartDataItem {
   comments: number
   shares: number
   followers: number
+  engagement_rate: number
   isPromoted: boolean
   id: string
   date: string
 }
 
-const TOOLTIP_FIELDS: { key: keyof ChartDataItem; label: string }[] = [
+const METRIC_OPTIONS: { key: keyof ChartDataItem; label: string; isPercent?: boolean }[] = [
+  { key: 'impressions', label: '曝光量' },
+  { key: 'views', label: '阅读量' },
+  { key: 'likes', label: '点赞数' },
+  { key: 'bookmarks', label: '收藏数' },
+  { key: 'comments', label: '评论量' },
+  { key: 'engagement_rate', label: '互动率', isPercent: true },
+]
+
+const TOOLTIP_FIELDS: { key: keyof ChartDataItem; label: string; isPercent?: boolean }[] = [
   { key: 'impressions', label: '曝光' },
   { key: 'views', label: '观看' },
   { key: 'likes', label: '点赞' },
@@ -42,11 +53,9 @@ const TOOLTIP_FIELDS: { key: keyof ChartDataItem; label: string }[] = [
   { key: 'followers', label: '涨粉' },
 ]
 
-/** 自定义 Tooltip */
 function CustomTooltip({ active, payload }: {
   active?: boolean
   payload?: { payload: ChartDataItem }[]
-  label?: string
 }) {
   if (!active || !payload?.[0]) return null
   const data = payload[0].payload
@@ -66,26 +75,30 @@ function CustomTooltip({ active, payload }: {
       <p style={{ fontWeight: 600, color: '#1D1D1F', marginBottom: '8px', maxWidth: '220px' }}>
         {data.fullTitle}
       </p>
-      {TOOLTIP_FIELDS.map(f => (
-        <div key={f.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', marginBottom: '2px' }}>
-          <span style={{ color: '#86868B' }}>{f.label}</span>
-          <span style={{ color: '#1D1D1F', fontWeight: 500, textAlign: 'right' }}>
-            {formatNumber(data[f.key] as number)}
-          </span>
-        </div>
-      ))}
+      {TOOLTIP_FIELDS.map(f => {
+        const val = data[f.key] as number
+        return (
+          <div key={f.key} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', marginBottom: '2px' }}>
+            <span style={{ color: '#86868B' }}>{f.label}</span>
+            <span style={{ color: '#1D1D1F', fontWeight: 500, textAlign: 'right' }}>
+              {formatNumber(val)}
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }
 
 /**
- * 曝光量柱状图 — 每篇笔记的曝光对比
+ * 柱状图 — 每篇笔记的指标对比
  * X 轴：发布日期（从早到晚）
- * Y 轴：曝光量
+ * Y 轴：用户选择的指标
  * 颜色：自然流量蓝色 / 薯条橙色
- * Tooltip：标题 + 7 项指标
  */
 export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChartProps) {
+  const [metric, setMetric] = useState(METRIC_OPTIONS[0])
+
   const sorted = [...notes].sort(
     (a, b) => a.publish_date.localeCompare(b.publish_date)
   )
@@ -100,6 +113,7 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
     comments: n.comments,
     shares: n.shares,
     followers: n.followers_gained,
+    engagement_rate: n.engagement_rate,
     isPromoted: n.is_promoted,
     id: n.id,
     date: n.publish_date,
@@ -115,9 +129,31 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-4">
-      <h3 className="text-sm font-semibold text-apple-primary mb-2">
-        笔记曝光量对比
-      </h3>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold text-apple-primary">
+          笔记{metric.label}对比
+        </h3>
+
+        {/* 指标切换器 */}
+        <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg p-0.5">
+          {METRIC_OPTIONS.map(m => (
+            <button
+              key={m.key}
+              onClick={() => setMetric(m)}
+              className={`
+                px-2.5 py-1 text-xs font-medium rounded-md transition-all whitespace-nowrap
+                ${metric.key === m.key
+                  ? 'bg-white text-apple-primary shadow-sm'
+                  : 'text-apple-secondary hover:text-apple-primary'
+                }
+              `}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <ResponsiveContainer width="100%" height={260}>
         <BarChart
           data={chartData}
@@ -134,11 +170,13 @@ export default function ImpressionsChart({ notes, onBarClick }: ImpressionsChart
             tick={{ fontSize: 11, fill: '#86868B' }}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v: number) => formatNumber(v)}
+            tickFormatter={(v: number) =>
+              metric.isPercent ? formatPercent(v) : formatNumber(v)
+            }
           />
           <Tooltip content={<CustomTooltip />} />
           <Bar
-            dataKey="impressions"
+            dataKey={metric.key}
             radius={[4, 4, 0, 0]}
             cursor="pointer"
             onClick={(entry: { payload?: { id?: string } }) => {
